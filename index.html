@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Tarot Flow — ฝึกจำและอ่านไพ่ทาโรต์</title>
+  <meta name="description" content="แอปฝึกจำความหมายไพ่ทาโรต์ 78 ใบ และฝึกอ่านไพ่แบบ RWS ภาษาไทย" />
+  <meta name="theme-color" content="#4F46E5" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+
+  <!-- Google Fonts: Prompt + Noto Sans Thai + Cinzel -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="min-h-screen pb-24">
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-30 border-b border-theme backdrop-blur-md bg-[color:var(--surface)]/90">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-mystic font-bold text-sm shrink-0 shadow-sm">
+          TF
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-mystic text-base sm:text-lg font-bold leading-tight truncate">Tarot Flow</h1>
+          <p class="text-[11px] text-muted truncate">ฝึกจำ • แม่นยำ • อ่านไพ่ RWS 78 ใบ</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="header-mastery-badge" class="text-xs font-medium px-2.5 py-1 rounded-full suit-major">
+          จำแม่น 0/78
+        </span>
+        <button id="btn-open-cheatsheet" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg surface-alt hover:opacity-85 transition" title="คู่มือศาสตร์ทาโรต์">
+          📖 คู่มือ
+        </button>
+        <button id="btn-theme-toggle" type="button" class="w-9 h-9 rounded-lg surface-alt flex items-center justify-center text-base hover:opacity-85 transition" aria-label="สลับโหมดสี">
+          🌙
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-2xl mx-auto px-4 py-4">
+    <!-- ==================== TAB 1: ฝึกจำ (LEARN) ==================== -->
+    <section id="tab-learn" class="tab-panel space-y-4">
+      <div class="flex gap-2 overflow-x-auto pb-1">
+        <button class="sub-pill active px-3.5 py-1.5 rounded-full text-xs font-medium shrink-0" data-learn-sub="flashcards">✍️ ฝึกจำความหมาย (SRS)</button>
+        <button class="sub-pill px-3.5 py-1.5 rounded-full text-xs font-medium shrink-0" data-learn-sub="drill">🔥 ธาตุ × ตัวเลข</button>
+        <button class="sub-pill px-3.5 py-1.5 rounded-full text-xs font-medium shrink-0" data-learn-sub="journey">🗺️ Fool’s Journey</button>
+      </div>
+
+      <!-- Sub 1: Active Recall Typing Quiz + 3D Flip Flashcards -->
+      <div id="learn-flashcards" class="learn-subpanel space-y-3">
+        <!-- Mode Toggle Switch -->
+        <div class="mode-switch" role="tablist" aria-label="โหมดการฝึกจำ">
+          <button id="btn-mode-recall" type="button" class="mode-switch-btn active">
+            ⌨️ โหมดพิมพ์ตอบ (Active Recall)
+          </button>
+          <button id="btn-mode-flip" type="button" class="mode-switch-btn">
+            🃏 โหมดพลิกการ์ด (Flashcard)
+          </button>
+        </div>
+
+        <!-- Controls: Suit Filter + Upright/Reversed Toggle + Queue Stats -->
+        <div class="surface-card p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="fc-suit-filter" class="surface-alt px-2.5 py-1.5 rounded-lg text-xs font-medium outline-none">
+              <option value="all">ทุกชุด (78 ใบ)</option>
+              <option value="weak">🔁 เฉพาะไพ่ที่ยังไม่แม่น</option>
+              <option value="major">เมเจอร์อาร์คานา (22)</option>
+              <option value="wands">ไม้เท้า • ไฟ (14)</option>
+              <option value="cups">ถ้วย • น้ำ (14)</option>
+              <option value="swords">ดาบ • ลม (14)</option>
+              <option value="pentacles">เหรียญ • ดิน (14)</option>
+            </select>
+
+            <div class="inline-flex rounded-lg surface-alt p-0.5 border border-theme">
+              <button id="btn-orient-upright" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-indigo-600 text-white transition">
+                ⬆️ เฉพาะหัวตั้ง
+              </button>
+              <button id="btn-orient-reversed" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-muted transition">
+                ↻ รวมหัวกลับ
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span id="ar-streak-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold suit-wands">🔥 ต่อเนื่อง 0</span>
+            <span id="fc-queue-info" class="text-muted font-medium">รอทบทวน: 78 ใบ</span>
+          </div>
+        </div>
+
+        <!-- MODE A: Active Recall Typing Challenge (Default) -->
+        <div id="active-recall-panel" class="space-y-3"></div>
+
+        <!-- MODE B: Classic 3D Flip Flashcards -->
+        <div id="flip-card-panel" class="hidden space-y-3">
+          <div class="perspective-1000">
+            <div id="fc-flip-inner" class="flip-inner cursor-pointer" role="button" tabindex="0" aria-label="แตะเพื่อพลิกแฟลชการ์ด">
+              <!-- Front -->
+              <div id="fc-front" class="flip-face elem-card p-5 flex flex-col items-center justify-between"></div>
+              <!-- Back -->
+              <div id="fc-back" class="flip-face flip-back elem-card p-5 space-y-3"></div>
+            </div>
+          </div>
+
+          <!-- SRS Self-Rating Buttons -->
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-srs-rate="1" class="py-2.5 px-2 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25 hover:bg-rose-500/25 transition">
+              😵 ยังจำไม่ได้
+            </button>
+            <button type="button" data-srs-rate="2" class="py-2.5 px-2 rounded-xl text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 hover:bg-amber-500/25 transition">
+              🙂 พอจำได้
+            </button>
+            <button type="button" data-srs-rate="3" class="py-2.5 px-2 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 hover:bg-emerald-500/25 transition">
+              🌟 จำแม่นแล้ว
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub 2: Element x Number Drill -->
+      <div id="learn-drill" class="learn-subpanel hidden space-y-3"></div>
+
+      <!-- Sub 3: The Fool's Journey -->
+      <div id="learn-journey" class="learn-subpanel hidden space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 2: ฝึกแม่นยำ (ACCURACY LAB) ==================== -->
+    <section id="tab-lab" class="tab-panel hidden space-y-4">
+      <div class="flex gap-2 overflow-x-auto pb-1">
+        <button class="sub-pill active px-3 py-1.5 rounded-full text-xs font-medium shrink-0" data-lab-sub="framing">1. ตั้งคำถาม</button>
+        <button class="sub-pill px-3 py-1.5 rounded-full text-xs font-medium shrink-0" data-lab-sub="macro">2. Macro Scan</button>
+        <button class="sub-pill px-3 py-1.5 rounded-full text-xs font-medium shrink-0" data-lab-sub="context">3. เปลี่ยนบริบท</button>
+        <button class="sub-pill px-3 py-1.5 rounded-full text-xs font-medium shrink-0" data-lab-sub="combo">4. คำนาม+ขยาย</button>
+        <button class="sub-pill px-3 py-1.5 rounded-full text-xs font-medium shrink-0" data-lab-sub="quest">5. RPG 15 ด่าน</button>
+      </div>
+
+      <div id="lab-framing" class="lab-subpanel space-y-3"></div>
+      <div id="lab-macro" class="lab-subpanel hidden space-y-3"></div>
+      <div id="lab-context" class="lab-subpanel hidden space-y-3"></div>
+      <div id="lab-combo" class="lab-subpanel hidden space-y-3"></div>
+      <div id="lab-quest" class="lab-subpanel hidden space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 3: ผังไพ่ (SPREAD STUDIO) ==================== -->
+    <section id="tab-spread" class="tab-panel hidden space-y-4">
+      <div class="surface-card p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-semibold text-base">🔮 สตูดิโอวางผังไพ่</h2>
+          <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer select-none">
+            <input id="spread-allow-reversed" type="checkbox" class="accent-indigo-600" checked />
+            <span>มีไพ่หัวกลับ</span>
+          </label>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-xs text-muted">เลือกผังไพ่</label>
+          <select id="spread-select" class="w-full surface-alt px-3 py-2 rounded-xl text-sm outline-none"></select>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-xs text-muted">คำถามที่ตั้งใจถาม (แบบปลายเปิด + มีกรอบเวลา)</label>
+          <input id="spread-question" type="text" placeholder="เช่น ฉันควรโฟกัสอะไรในเดือนนี้เพื่อให้งานคืบหน้า?" class="w-full surface-alt px-3 py-2 rounded-xl text-sm outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button id="btn-draw-spread" type="button" class="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm transition shadow-sm">
+            ✨ สับไพ่และเปิดผังไพ่
+          </button>
+          <button id="btn-manual-spread" type="button" class="w-full py-2.5 px-3 rounded-xl surface-alt hover:opacity-85 border border-theme font-semibold text-xs sm:text-sm transition">
+            🃏 เลือกไพ่เอง (เปิดจากสำรับจริง)
+          </button>
+        </div>
+      </div>
+
+      <div id="spread-result" class="space-y-4"></div>
+
+      <!-- Reading Journal History -->
+      <div class="surface-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-semibold text-sm">📓 บันทึกการอ่านไพ่ (Reading Journal)</h3>
+          <span id="journal-count" class="text-xs text-muted">0 รายการ</span>
+        </div>
+        <div id="spread-journal-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: รายวัน (DAILY LOOP) ==================== -->
+    <section id="tab-daily" class="tab-panel hidden space-y-4">
+      <div id="daily-container" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== TAB 5: คลังไพ่ (LIBRARY & GUIDE) ==================== -->
+    <section id="tab-library" class="tab-panel hidden space-y-4">
+      <div class="surface-card p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-semibold text-base">📚 คลังไพ่ 78 ใบ</h2>
+          <button id="btn-lib-cheatsheet" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition">
+            📖 คู่มือศาสตร์ทาโรต์
+          </button>
+        </div>
+
+        <!-- Backup & Restore Bar -->
+        <div class="surface-alt p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-semibold text-muted">💾 สำรองข้อมูล (SRS + บันทึก):</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="btn-export-json" type="button" class="px-2.5 py-1.5 rounded-lg surface-card font-medium hover:opacity-85 transition">
+              📤 ส่งออก JSON
+            </button>
+            <button id="btn-import-json" type="button" class="px-2.5 py-1.5 rounded-lg surface-card font-medium hover:opacity-85 transition">
+              📥 นำเข้า JSON
+            </button>
+            <input id="import-json-file" type="file" accept="application/json,.json" class="hidden" />
+          </div>
+          <div id="backup-status" class="w-full text-[11px] hidden"></div>
+        </div>
+
+        <input id="lib-search" type="search" placeholder="ค้นหาชื่อไพ่ (ไทย/อังกฤษ) หรือคีย์เวิร์ด..." class="w-full surface-alt px-3 py-2 rounded-xl text-sm outline-none" />
+
+        <div class="flex flex-wrap gap-1.5">
+          <button class="lib-suit-btn sub-pill active px-2.5 py-1 rounded-full text-xs" data-lib-suit="all">ทั้งหมด (78)</button>
+          <button class="lib-suit-btn sub-pill px-2.5 py-1 rounded-full text-xs" data-lib-suit="major">เมเจอร์ (22)</button>
+          <button class="lib-suit-btn sub-pill px-2.5 py-1 rounded-full text-xs" data-lib-suit="wands">ไม้เท้า (14)</button>
+          <button class="lib-suit-btn sub-pill px-2.5 py-1 rounded-full text-xs" data-lib-suit="cups">ถ้วย (14)</button>
+          <button class="lib-suit-btn sub-pill px-2.5 py-1 rounded-full text-xs" data-lib-suit="swords">ดาบ (14)</button>
+          <button class="lib-suit-btn sub-pill px-2.5 py-1 rounded-full text-xs" data-lib-suit="pentacles">เหรียญ (14)</button>
+        </div>
+
+        <div class="flex items-center justify-between text-xs">
+          <select id="lib-mastery-filter" class="surface-alt px-2.5 py-1.5 rounded-lg outline-none">
+            <option value="all">สถานะการจำ: ทั้งหมด</option>
+            <option value="mastered">🌟 จำแม่นแล้ว</option>
+            <option value="learning">📝 กำลังฝึก / ยังไม่แม่น</option>
+          </select>
+          <span id="lib-result-count" class="text-muted">แสดง 78 ใบ</span>
+        </div>
+      </div>
+
+      <div id="lib-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation Bar (5 Tabs) -->
+  <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-30">
+    <div class="max-w-2xl mx-auto grid grid-cols-5">
+      <button type="button" data-tab="learn" class="nav-btn active py-2 flex flex-col items-center gap-0.5 text-[11px]">
+        <span class="text-lg leading-none">🧠</span>
+        <span>ฝึกจำ</span>
+      </button>
+      <button type="button" data-tab="lab" class="nav-btn py-2 flex flex-col items-center gap-0.5 text-[11px]">
+        <span class="text-lg leading-none">🎯</span>
+        <span>ฝึกแม่นยำ</span>
+      </button>
+      <button type="button" data-tab="spread" class="nav-btn py-2 flex flex-col items-center gap-0.5 text-[11px]">
+        <span class="text-lg leading-none">🔮</span>
+        <span>ผังไพ่</span>
+      </button>
+      <button type="button" data-tab="daily" class="nav-btn py-2 flex flex-col items-center gap-0.5 text-[11px]">
+        <span class="text-lg leading-none">☀️</span>
+        <span>รายวัน</span>
+      </button>
+      <button type="button" data-tab="library" class="nav-btn py-2 flex flex-col items-center gap-0.5 text-[11px]">
+        <span class="text-lg leading-none">📚</span>
+        <span>คลังไพ่</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Card Detail Modal -->
+  <div id="card-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div id="card-modal-container" class="elem-card w-full max-w-lg max-h-[88vh] overflow-y-auto p-5 sm:p-6 space-y-4 relative">
+      <button id="btn-close-card-modal" type="button" class="sticky top-0 float-right w-8 h-8 rounded-full surface-alt flex items-center justify-center text-sm font-bold z-10">✕</button>
+      <div id="card-modal-body" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Cheat Sheet Modal (คู่มือศาสตร์ทาโรต์) -->
+  <div id="cheatsheet-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="surface-card w-full max-w-xl max-h-[88vh] overflow-y-auto p-4 sm:p-5 space-y-4 relative">
+      <div class="flex items-center justify-between sticky top-0 bg-[color:var(--surface)] pb-2 border-b border-theme">
+        <h2 class="font-semibold text-base">📖 คู่มือศาสตร์ทาโรต์ (Cheat Sheet)</h2>
+        <button id="btn-close-cheatsheet" type="button" class="w-8 h-8 rounded-full surface-alt flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div class="space-y-4 text-xs sm:text-sm">
+        <!-- 4 Elements -->
+        <div class="space-y-2">
+          <h3 class="font-semibold text-indigo-600 dark:text-indigo-400">1. ธาตุทั้ง 4 (The 4 Elements)</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 rounded-xl suit-wands"><strong>🔥 ไม้เท้า (ไฟ):</strong> แรงบันดาลใจ พลังงาน ความคิดสร้างสรรค์ การลงมือทำ</div>
+            <div class="p-2.5 rounded-xl suit-cups"><strong>💧 ถ้วย (น้ำ):</strong> อารมณ์ ความรัก ความสัมพันธ์ สัญชาตญาณ ศิลปะ</div>
+            <div class="p-2.5 rounded-xl suit-swords"><strong>💨 ดาบ (ลม):</strong> ความคิด ตรรกะ คำพูด การตัดสินใจ ความขัดแย้ง</div>
+            <div class="p-2.5 rounded-xl suit-pentacles"><strong>🌱 เหรียญ (ดิน):</strong> การเงิน วัตถุ อาชีพ สุขภาพ ผลลัพธ์ที่จับต้องได้</div>
+          </div>
+        </div>
+
+        <!-- Numbers 1-10 -->
+        <div class="space-y-2">
+          <h3 class="font-semibold text-indigo-600 dark:text-indigo-400">2. ความหมายตัวเลข 1–10 (Numerology)</h3>
+          <div class="surface-alt p-3 space-y-1 text-xs leading-relaxed">
+            <p><strong>1 (Ace):</strong> เมล็ดพันธุ์ จุดเริ่มต้น โอกาสใหม่บริสุทธิ์</p>
+            <p><strong>2:</strong> คู่ขนาน ทางเลือก ความสมดุล การร่วมมือ</p>
+            <p><strong>3:</strong> ผลผลิตแรก การเติบโต กลุ่ม/ทีม ความคิดสร้างสรรค์</p>
+            <p><strong>4:</strong> โครงสร้าง ฐานราก ความมั่นคง การหยุดนิ่ง</p>
+            <p><strong>5:</strong> การปะทะ ความเปลี่ยนแปลง วิกฤตทดสอบ</p>
+            <p><strong>6:</strong> ความกลมกลืน การให้-รับ การฟื้นฟูสมดุล</p>
+            <p><strong>7:</strong> การทบทวน ท้าทาย ความศรัทธา การประเมิน</p>
+            <p><strong>8:</strong> พลังขับเคลื่อน ความเชี่ยวชาญ ความต่อเนื่อง</p>
+            <p><strong>9:</strong> เกือบสมบูรณ์ จุดอิ่มตัว บทสรุปก่อนจบ</p>
+            <p><strong>10:</strong> ครบวงจร สุดขีด ล้นเกิน หรือส่งต่อบทใหม่</p>
+          </div>
+        </div>
+
+        <!-- Court Cards -->
+        <div class="space-y-2">
+          <h3 class="font-semibold text-indigo-600 dark:text-indigo-400">3. ไพ่บุคคล (Court Cards)</h3>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="surface-alt p-2.5"><strong>Page (เด็ก):</strong> ผู้เรียนรู้ ข่าวสาร เริ่มต้น</div>
+            <div class="surface-alt p-2.5"><strong>Knight (อัศวิน):</strong> ผู้ลงมือทำ เคลื่อนที่ พุ่งชน</div>
+            <div class="surface-alt p-2.5"><strong>Queen (ราชินี):</strong> พลังภายใน ดูแล เข้าอกเข้าใจ</div>
+            <div class="surface-alt p-2.5"><strong>King (ราชา):</strong> พลังภายนอก ผู้นำ ควบคุมเชี่ยวชาญ</div>
+          </div>
+        </div>
+
+        <!-- Elemental Dignities -->
+        <div class="space-y-2">
+          <h3 class="font-semibold text-indigo-600 dark:text-indigo-400">4. Elemental Dignities (ปฏิกิริยาธาตุข้างเคียง)</h3>
+          <div class="surface-alt p-3 text-xs space-y-1.5">
+            <p><strong>🤝 เสริมพลังมาก (Friendly):</strong> <span class="font-medium">ไฟ + ลม</span> (ไอเดียจุดไฟให้พุ่ง) และ <span class="font-medium">น้ำ + ดิน</span> (ความรู้สึกหล่อเลี้ยงความมั่นคง)</p>
+            <p><strong>⚡ ขัดแย้ง/หักล้าง (Ill-dignified):</strong> <span class="font-medium">ไฟ + น้ำ</span> (น้ำดับไฟ หรือไฟทำให้น้ำเดือด) และ <span class="font-medium">ลม + ดิน</span> (คิดฟุ้งแต่ไม่ติดดิน)</p>
+            <p><strong>⚖️ เป็นกลาง (Neutral):</strong> <span class="font-medium">ไฟ + ดิน</span> และ <span class="font-medium">น้ำ + ลม</span> (ต้องดูทิศทางหน้าไพ่ประกอบ)</p>
+          </div>
+        </div>
+
+        <!-- 3 Traditions -->
+        <div class="space-y-2">
+          <h3 class="font-semibold text-indigo-600 dark:text-indigo-400">5. ความต่าง 3 สำนักหลัก: RWS vs. Thoth vs. Marseille</h3>
+          <div class="surface-alt p-3 text-xs space-y-1.5">
+            <p><strong>RWS (Rider-Waite-Smith, 1909):</strong> ไพ่ Minor ทุกใบมีภาพเล่าเรื่องชัดเจน อ่านจากภาพ (Visual Anchoring) ได้ง่ายที่สุด — เหมาะกับผู้เริ่มต้นและสายเล่าเรื่อง</p>
+            <p><strong>Thoth (Aleister Crowley):</strong> เน้นสัญลักษณ์โหราศาสตร์ คับบาลาห์ และจิตวิทยาลึกซึ้ง ชื่อไพ่บางใบต่างจาก RWS (เช่น Lust แทน Strength)</p>
+            <p><strong>Marseille:</strong> สำนักฝรั่งเศสดั้งเดิม ไพ่ Minor เป็นเพียงสัญลักษณ์จำนวน (Pip Cards) ไม่มีภาพคน เน้นอ่านจากเลข × ธาตุ และทิศทางสายตา</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card Selector Modal (เปิดไพ่จากสำรับจริง) -->
+  <div id="card-picker-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="surface-card w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-theme space-y-2.5 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-semibold text-sm sm:text-base">🃏 เลือกไพ่จากสำรับจริง</h2>
+            <p id="picker-slot-label" class="text-xs text-muted">กำลังเลือกไพ่สำหรับตำแหน่ง...</p>
+          </div>
+          <button id="btn-close-picker-modal" type="button" class="w-8 h-8 rounded-full surface-alt flex items-center justify-center text-sm font-bold">✕</button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex rounded-lg surface-alt p-0.5 border border-theme text-xs">
+            <button id="picker-orient-upright" type="button" class="px-2.5 py-1 rounded-md font-semibold bg-indigo-600 text-white transition">⬆️ หัวตั้ง (Upright)</button>
+            <button id="picker-orient-reversed" type="button" class="px-2.5 py-1 rounded-md font-medium text-muted transition">↻ หัวกลับ (Reversed)</button>
+          </div>
+          <input id="picker-search" type="search" placeholder="พิมพ์ชื่อไพ่ (ไทย / อังกฤษ)..." class="flex-1 min-w-[160px] surface-alt px-3 py-1.5 rounded-lg text-xs outline-none" />
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button class="picker-suit-btn sub-pill active px-2.5 py-1 rounded-full text-[11px]" data-picker-suit="all">ทั้งหมด (78)</button>
+          <button class="picker-suit-btn sub-pill px-2.5 py-1 rounded-full text-[11px]" data-picker-suit="major">เมเจอร์</button>
+          <button class="picker-suit-btn sub-pill px-2.5 py-1 rounded-full text-[11px]" data-picker-suit="wands">ไม้เท้า</button>
+          <button class="picker-suit-btn sub-pill px-2.5 py-1 rounded-full text-[11px]" data-picker-suit="cups">ถ้วย</button>
+          <button class="picker-suit-btn sub-pill px-2.5 py-1 rounded-full text-[11px]" data-picker-suit="swords">ดาบ</button>
+          <button class="picker-suit-btn sub-pill px-2.5 py-1 rounded-full text-[11px]" data-picker-suit="pentacles">เหรียญ</button>
+        </div>
+      </div>
+
+      <div id="picker-grid" class="p-3 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+    </div>
+  </div>
+
+  <script src="./cards-data.js"></script>
+  <script src="./app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!refreshing) {
+          refreshing = true;
+          window.location.reload();
+        }
+      });
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js')
+          .then((reg) => reg.update())
+          .catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

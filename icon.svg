@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#4F46E5"/>
+  <rect x="128" y="76" width="256" height="360" rx="24" fill="#FAF9F6" stroke="#C7D2FE" stroke-width="10"/>
+  <rect x="148" y="96" width="216" height="320" rx="14" fill="none" stroke="#4F46E5" stroke-width="4" stroke-dasharray="8 6"/>
+  <circle cx="256" cy="236" r="54" fill="none" stroke="#4F46E5" stroke-width="8"/>
+  <path d="M256 154 L268 224 L338 236 L268 248 L256 318 L244 248 L174 236 L244 224 Z" fill="#4F46E5"/>
+  <circle cx="256" cy="236" r="14" fill="#FAF9F6"/>
+  <text x="256" y="376" text-anchor="middle" font-family="serif" font-size="28" font-weight="bold" fill="#4F46E5">TAROT FLOW</text>
+</svg>
