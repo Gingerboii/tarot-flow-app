@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tarot-flow-v4';
+const CACHE_NAME = 'tarot-flow-v5';
 
 const CARD_ASSETS = [
   ...Array.from({ length: 22 }, (_, i) => `./assets/cards/major_${String(i).padStart(2, '0')}.jpg`),

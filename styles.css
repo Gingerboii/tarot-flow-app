@@ -329,6 +329,55 @@ body.dark .kw-chip-matched {
   padding: 0.7rem 0.8rem;
 }
 
+/* ================= DETAILED READING PANEL ================= */
+.reading-section-box {
+  border-radius: 0.95rem;
+  background-color: var(--surface-alt);
+  border: 1px solid var(--border);
+  padding: 0.9rem 1rem;
+}
+
+.reading-verdict-box {
+  border-radius: 0.95rem;
+  background: linear-gradient(135deg, var(--major-tint) 0%, rgba(79, 70, 229, 0.02) 100%);
+  border: 1.5px solid var(--major-border);
+  padding: 1rem;
+}
+
+details.reading-pos-item {
+  border-radius: 0.85rem;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+details.reading-pos-item summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.7rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  user-select: none;
+}
+
+details.reading-pos-item summary::-webkit-details-marker {
+  display: none;
+}
+
+details.reading-pos-item[open] summary {
+  border-bottom: 1px solid var(--border);
+}
+
+details.reading-pos-item .pos-chevron {
+  transition: transform 0.2s ease;
+}
+
+details.reading-pos-item[open] .pos-chevron {
+  transform: rotate(180deg);
+}
+
 /* ================= CARD ARTWORK FRAME & REVERSED ROTATION ================= */
 .tarot-frame {
   position: relative;

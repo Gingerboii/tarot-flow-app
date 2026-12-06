@@ -1479,13 +1479,283 @@ function answerQuest(idx) {
   renderSituationQuest();
 }
 
-// ================= TAB 3: SPREAD STUDIO =================
+// ================= TAB 3: SPREAD STUDIO & DETAILED READING ENGINE =================
 let activeSpreadDraw = null;
+let selectedSpreadTopic = 'general';
+
+const TOPIC_META = {
+  general: { label: '🔮 ภาพรวมทั่วไป', noun: 'สถานการณ์โดยรวมของคุณ' },
+  work: { label: '💼 การงาน/ธุรกิจ', noun: 'เรื่องการงานและธุรกิจของคุณ' },
+  love: { label: '❤️ ความรัก/ความสัมพันธ์', noun: 'เรื่องความรักและความสัมพันธ์ของคุณ' },
+  money: { label: '💰 การเงิน/โชคลาภ', noun: 'เรื่องการเงินและทรัพย์สินของคุณ' }
+};
+
+// Challenging cards for balanced verdict & precaution synthesis
+const CHALLENGING_CARD_IDS = new Set([12, 13, 15, 16, 18, 26, 31, 39, 40, 42, 43, 51, 52, 54, 56, 57, 58, 59, 68]);
+
+function getCardTopicText(card, topic, isReversed) {
+  if (topic === 'general') {
+    return isReversed ? card.reversed : card.upright;
+  }
+  const topicText = card.contexts[topic] || card.upright;
+  if (!isReversed) return topicText;
+  return `${topicText} (แต่เนื่องจากเปิดได้ในสถานะ ↻ หัวกลับ พลังงานด้านนี้จึงอาจติดขัด ชะลอตัว หรือมีจุดที่ต้องระวังคือ: ${card.reversed})`;
+}
+
+function getCourtRoleTh(card) {
+  if (card.suit === 'major' || card.numVal < 11) return null;
+  const ranks = {
+    11: 'เด็ก/ผู้เริ่มต้น (Page)',
+    12: 'นักรบ/ผู้ลงมือทำ (Knight)',
+    13: 'ราชินี/ผู้ดูแลภายใน (Queen)',
+    14: 'ราชา/ผู้มีอำนาจตัดสินใจ (King)'
+  };
+  return `${ranks[card.numVal]} — ${card.nameTh}`;
+}
+
+function generateDetailedReading(drawnCards, spread, question, topic = 'general') {
+  const macro = analyzeMacroScan(drawnCards);
+  const topicInfo = TOPIC_META[topic] || TOPIC_META.general;
+  const total = drawnCards.length;
+  const uprightCount = total - macro.reversedCount;
+  const majorRatio = macro.majorCount / total;
+
+  // Score overall flow (positive vs cautious)
+  let positiveScore = 0;
+  drawnCards.forEach(({ card, reversed }) => {
+    const isHard = CHALLENGING_CARD_IDS.has(card.id);
+    if (!reversed && !isHard) positiveScore += 1;
+    else if (reversed && !isHard) positiveScore -= 0.3;
+    else if (!reversed && isHard) positiveScore -= 0.7;
+    else positiveScore -= 0.5;
+  });
+
+  const lastItem = drawnCards[drawnCards.length - 1];
+  const lastIsPositive = !lastItem.reversed && !CHALLENGING_CARD_IDS.has(lastItem.card.id);
+
+  let verdictTitle = '';
+  let verdictTone = '';
+  if (positiveScore >= total * 0.45 && lastIsPositive) {
+    verdictTitle = 'แนวโน้มเป็นบวกชัดเจน — จังหวะเปิดทางและมีแรงส่งที่ดี';
+    verdictTone = `ภาพรวมพลังงานใน${topicInfo.noun}อยู่ในเกณฑ์ดีมาก ไพ่ส่วนใหญ่ตั้งตรงและส่งเสริมให้เดินหน้าได้เต็มที่ โดยมีไพ่สรุป (${lastItem.card.nameTh}) ยืนยันผลลัพธ์ที่น่าพึงพอใจ`;
+  } else if (lastIsPositive && macro.reversedCount > 0) {
+    verdictTitle = 'มีอุปสรรคหรือจุดต้องปรับช่วงต้น แต่ปลายทางจบสวย';
+    verdictTone = `แม้จะมีไพ่หัวกลับหรือจุดชะลอตัวอยู่บ้าง (${macro.reversedCount} ใบ) แต่ไพ่บทสรุป (${lastItem.card.nameTh}) ชี้ว่าหากคุณแก้ปัญหาตามคำแนะนำทีละขั้น สถานการณ์จะคลี่คลายไปสู่ผลลัพธ์ที่ดีได้`;
+  } else if (macro.reversedCount >= Math.ceil(total / 2)) {
+    verdictTitle = 'อยู่ในช่วงชะลอตัวเพื่อทบทวน — อย่าเพิ่งเร่งตัดสินใจ';
+    verdictTone = `มีไพ่หัวกลับถึง ${macro.reversedCount} จาก ${total} ใบ สะท้อนว่าพลังงานใน${topicInfo.noun}กำลังติดขัดภายในหรือยังไม่สุกงอม ควรใช้เวลานี้ทบทวนแก้ไขจุดบกพร่องก่อนลงมือใหญ่`;
+  } else {
+    verdictTitle = 'สถานการณ์มีทั้งโอกาสและบททดสอบ — ต้องเดินเกมอย่างมีสติ';
+    verdictTone = `พลังงานใน${topicInfo.noun}มีความสมดุลระหว่างแรงผลักดันกับข้อควรระวัง ความสำเร็จขึ้นอยู่กับการเลือกวิธีรับมือและปรับตัวตามหน้าไพ่ในแต่ละจังหวะ`;
+  }
+
+  const majorWeightNote = majorRatio >= 0.5
+    ? `มีไพ่เมเจอร์อาร์คานาถึง ${macro.majorCount} ใบ แสดงว่าเรื่องนี้เป็นจุดเปลี่ยนหรือบทเรียนสำคัญระดับโครงสร้างชีวิต ไม่ใช่แค่เรื่องเล็กน้อยชั่วคราว`
+    : `มีไพ่ไมเนอร์เด่น (${macro.minorCount} ใบ) แสดงว่าสถานการณ์นี้อยู่ในมือของคุณ สามารถปรับเปลี่ยนผลลัพธ์ได้จากการลงมือทำและตัดสินใจในชีวิตประจำวัน`;
+
+  const dominantNote = macro.dominantEl.count > 0
+    ? `พลังงานธาตุหลักที่ขับเคลื่อนคือ **${macro.dominantEl.name}** (${macro.dominantEl.count} ใบ)`
+    : `พลังงานขับเคลื่อนด้วยไพ่ **เมเจอร์อาร์คานาล้วน** (แรงผลักดันจากจิตวิญญาณและโชคชะตา)`;
+
+  // Section 2: Position-by-position breakdown
+  const useCollapsible = total >= 6;
+  const positionItems = drawnCards.map((item, idx) => {
+    const { card, reversed, position } = item;
+    const orientLabel = reversed ? '↻ หัวกลับ' : '⬆️ หัวตั้ง';
+    const topicMeaning = getCardTopicText(card, topic, reversed);
+    const coreLine = reversed
+      ? `ในตำแหน่ง "${position}" ไพ่ ${card.nameTh} (${orientLabel}) สะท้อนว่าพลังงาน "${card.shortHook}" กำลังถูกชะลอหรือติดขัดอยู่ภายใน`
+      : `ในตำแหน่ง "${position}" ไพ่ ${card.nameTh} (${orientLabel}) นำพลังงาน "${card.shortHook}" เข้ามาขับเคลื่อนโดยตรง`;
+    const fullParagraph = `${coreLine} เมื่อเจาะจงใน${topicInfo.noun} หมายถึง ${topicMeaning}`;
+
+    return {
+      idx,
+      position,
+      card,
+      reversed,
+      orientLabel,
+      fullParagraph
+    };
+  });
+
+  // Section 3: Interactions, Elemental Dignities, Numbers & Court Cards
+  const interactionNotes = [];
+  for (let i = 0; i < drawnCards.length - 1; i++) {
+    const a = drawnCards[i];
+    const b = drawnCards[i + 1];
+    const d = getDignityBetween(a.card.suit, b.card.suit);
+    if (d.type === 'friendly' || d.type === 'clash' || d.type === 'same') {
+      interactionNotes.push(`ตำแหน่ง ${i + 1} (${a.card.nameTh}) ↔ ตำแหน่ง ${i + 2} (${b.card.nameTh}): ${d.label}`);
+    }
+  }
+  if (!interactionNotes.length) {
+    interactionNotes.push('ปฏิกิริยาระหว่างไพ่ข้างเคียงอยู่ในเกณฑ์สมดุลและเป็นกลาง ไพ่แต่ละใบทำหน้าที่ของตัวเองอย่างต่อเนื่องไม่ขัดแย้งกัน');
+  }
+
+  const patternNotes = [];
+  if (macro.repeatedNums.length) {
+    patternNotes.push(`🔢 พบตัวเลขซ้ำ: ${macro.repeatedNums.join(', ')} — เป็นสัญญาณย้ำเตือนว่าธีมของตัวเลขนี้กำลังมีอิทธิพลสูงเป็นพิเศษในเรื่องที่ถาม`);
+  }
+  if (macro.suitCounts.swords >= 2) {
+    patternNotes.push(`💨 มีไพ่ดาบ (ลม) ${macro.suitCounts.swords} ใบ — ให้ระวังภาวะคิดมาก ความเครียด หรือการสื่อสารที่ตึงเครียด`);
+  }
+  if (macro.suitCounts.cups >= 2) {
+    patternNotes.push(`💧 มีไพ่ถ้วย (น้ำ) ${macro.suitCounts.cups} ใบ — เรื่องนี้อารมณ์ ความรู้สึก และความสัมพันธ์มีบทบาทนำในการตัดสินใจ`);
+  }
+  if (macro.suitCounts.wands >= 2) {
+    patternNotes.push(`🔥 มีไพ่ไม้เท้า (ไฟ) ${macro.suitCounts.wands} ใบ — พลังงานเดินหน้าเร็ว มีไฟอยากลงมือทำและเกิดการขยับขยาย`);
+  }
+  if (macro.suitCounts.pentacles >= 2) {
+    patternNotes.push(`🌱 มีไพ่เหรียญ (ดิน) ${macro.suitCounts.pentacles} ใบ — เน้นผลลัพธ์ที่จับต้องได้จริง เงินทอง ความมั่นคง และความสม่ำเสมอ`);
+  }
+
+  const courtCards = drawnCards
+    .map((item) => ({ pos: item.position, role: getCourtRoleTh(item.card) }))
+    .filter((x) => x.role);
+  if (courtCards.length) {
+    patternNotes.push(`👑 ไพ่บุคคล (Court Cards) ที่ปรากฏ: ${courtCards.map((c) => `${c.role} ใน "${c.pos}"`).join(' | ')} — อาจหมายถึงบุคคลจริงที่มีบุคลิกนี้เข้ามาเกี่ยวข้อง หรือบทบาทที่คุณควรสวมใส่`);
+  }
+
+  // Section 4: Actionable Advice & Precaution
+  const adviceSlot = drawnCards.find((x) => /คำแนะนำ|แนวทาง|บทสรุป|Action|ผลลัพธ์/i.test(x.position)) || lastItem;
+  const actionSteps = [];
+  actionSteps.push(`ลงมือทำตามพลังงานของ "${adviceSlot.card.nameTh}" (${adviceSlot.position}): ${adviceSlot.reversed ? adviceSlot.card.reversed : adviceSlot.card.contexts[topic] || adviceSlot.card.upright}`);
+  if (adviceSlot.card.keywords && adviceSlot.card.keywords.length) {
+    actionSteps.push(`ยึดคีย์เวิร์ดหลักในการตัดสินใจ: #${adviceSlot.card.keywords.join(' #')}`);
+  }
+
+  const precautions = [];
+  const reversedOrHard = drawnCards.filter((x) => x.reversed || CHALLENGING_CARD_IDS.has(x.card.id));
+  if (reversedOrHard.length) {
+    reversedOrHard.slice(0, 2).forEach((item) => {
+      precautions.push(`ระวังเงื่อนไขจาก "${item.card.nameTh}" (${item.position}): ${item.card.reversed}`);
+    });
+  } else {
+    precautions.push('แม้หน้าไพ่โดยรวมจะเปิดทางดี แต่ควรระวังความประมาทหรือการเร่งรีบเกินไปจนมองข้ามรายละเอียดเล็กๆ');
+  }
+
+  // Build HTML
+  const html = `
+    <div class="surface-card p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <div class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">${escapeHtml(topicInfo.label)} • ${escapeHtml(spread.name)}</div>
+          <h3 class="font-bold text-base sm:text-lg">🔮 คำทำนายละเอียด &amp; คำตอบสำหรับคุณ</h3>
+        </div>
+        <button id="btn-copy-reading" type="button" onclick="copyDetailedReading()" class="px-3 py-1.5 rounded-xl surface-alt border border-theme text-xs font-semibold hover:opacity-85 transition shrink-0">
+          📋 คัดลอกคำทำนาย
+        </button>
+      </div>
+
+      <!-- 1. Direct Answer & Energy Verdict -->
+      <div class="reading-verdict-box space-y-2 text-xs sm:text-sm">
+        <div class="font-bold text-indigo-700 dark:text-indigo-300">1. 🎯 ฟันธง &amp; ภาพรวมพลังงาน</div>
+        <div class="text-xs text-muted">คำถาม: “${escapeHtml(question)}”</div>
+        <div class="font-bold text-sm sm:text-base">${escapeHtml(verdictTitle)}</div>
+        <p class="text-xs leading-relaxed">${escapeHtml(verdictTone)}</p>
+        <div class="text-xs text-muted space-y-0.5 pt-1 border-t border-indigo-500/20">
+          <p>• ${majorWeightNote}</p>
+          <p>• ${dominantNote.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')} (หัวตั้ง ${uprightCount} ใบ / หัวกลับ ${macro.reversedCount} ใบ)</p>
+        </div>
+      </div>
+
+      <!-- 2. Position-by-Position Breakdown -->
+      <div class="space-y-2">
+        <div class="font-bold text-xs sm:text-sm">2. 📖 เจาะลึกทีละตำแหน่งตามคำถาม ${useCollapsible ? '<span class="text-[11px] font-normal text-muted">(แตะเพื่อเปิด/พับแต่ละตำแหน่ง)</span>' : ''}</div>
+        <div class="space-y-2">
+          ${positionItems.map((p) => {
+            const openByDefault = !useCollapsible || p.idx < 2 || p.idx === positionItems.length - 1;
+            return `
+              <details class="reading-pos-item elem-card-${p.card.suit}" ${openByDefault ? 'open' : ''}>
+                <summary class="text-xs">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="font-semibold text-indigo-600 dark:text-indigo-400 shrink-0">${escapeHtml(p.position)}</span>
+                    <span class="font-bold truncate">• ${escapeHtml(p.card.nameTh)}</span>
+                    ${p.reversed ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 shrink-0">↻ หัวกลับ</span>' : ''}
+                  </div>
+                  <span class="pos-chevron text-muted text-[10px] shrink-0">▼</span>
+                </summary>
+                <div class="p-3 text-xs space-y-2">
+                  <p class="leading-relaxed">${escapeHtml(p.fullParagraph)}</p>
+                  <div class="flex flex-wrap gap-1">
+                    ${p.card.keywords.map((kw) => `<span class="text-[10px] px-2 py-0.5 rounded-full surface-alt">#${escapeHtml(kw)}</span>`).join('')}
+                  </div>
+                </div>
+              </details>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      <!-- 3. Card Interactions & Elemental Dignities -->
+      <div class="reading-section-box space-y-2 text-xs">
+        <div class="font-bold text-xs sm:text-sm">3. 🔗 จุดเชื่อมโยงและปฏิกิริยาไพ่ (Interactions &amp; Dignities)</div>
+        <div class="space-y-1 text-muted">
+          ${interactionNotes.map((n) => `<p>• ${escapeHtml(n)}</p>`).join('')}
+          ${patternNotes.map((n) => `<p>• ${escapeHtml(n)}</p>`).join('')}
+        </div>
+      </div>
+
+      <!-- 4. Actionable Advice & Precaution -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+        <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-1.5">
+          <div class="font-bold text-emerald-700 dark:text-emerald-400">💡 สิ่งที่ควรลงมือทำทันที</div>
+          ${actionSteps.map((s) => `<p class="leading-relaxed">${escapeHtml(s)}</p>`).join('')}
+        </div>
+        <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-1.5">
+          <div class="font-bold text-amber-700 dark:text-amber-300">⚠️ สิ่งที่ควรระวังและหลีกเลี่ยง</div>
+          ${precautions.map((s) => `<p class="leading-relaxed">${escapeHtml(s)}</p>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Plain-text version for Clipboard & Journal storage
+  const plainText = [
+    `🔮 คำทำนาย Tarot Flow (${spread.name})`,
+    `หัวข้อ: ${topicInfo.label}`,
+    `คำถาม: ${question}`,
+    ``,
+    `1. 🎯 ฟันธง & ภาพรวมพลังงาน: ${verdictTitle}`,
+    verdictTone,
+    `- ${majorWeightNote}`,
+    `- ${dominantNote.replace(/\*\*/g, '')} (หัวตั้ง ${uprightCount} / หัวกลับ ${macro.reversedCount})`,
+    ``,
+    `2. 📖 เจาะลึกทีละตำแหน่ง:`,
+    ...positionItems.map((p) => `- ${p.position} [${p.card.nameTh} ${p.orientLabel}]: ${p.fullParagraph}`),
+    ``,
+    `3. 🔗 จุดเชื่อมโยงและปฏิกิริยาไพ่:`,
+    ...interactionNotes.map((n) => `- ${n}`),
+    ...patternNotes.map((n) => `- ${n}`),
+    ``,
+    `4. 💡 คำแนะนำเชิงปฏิบัติ & ข้อควรระวัง:`,
+    ...actionSteps.map((s) => `✓ ควรทำ: ${s}`),
+    ...precautions.map((s) => `! ควรระวัง: ${s}`)
+  ].join('\n');
+
+  return { html, plainText, verdictTitle };
+}
+
+window.generateDetailedReading = generateDetailedReading;
 
 function initSpreadTab() {
   const select = document.getElementById('spread-select');
   select.innerHTML = SPREAD_DEFINITIONS.map((s) => `<option value="${s.id}">${s.name}</option>`).join('');
   renderJournalList();
+}
+
+function setSpreadTopic(topic) {
+  selectedSpreadTopic = TOPIC_META[topic] ? topic : 'general';
+  document.querySelectorAll('.spread-topic-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.topic === selectedSpreadTopic);
+  });
+  if (activeSpreadDraw) {
+    const qInput = document.getElementById('spread-question');
+    if (qInput && qInput.value.trim()) {
+      activeSpreadDraw.question = qInput.value.trim();
+    }
+    renderSpreadResult();
+  }
 }
 
 function drawSpread() {
@@ -1500,7 +1770,7 @@ function drawSpread() {
     position: spread.positions[i]
   }));
 
-  activeSpreadDraw = { spread, question, cards: picked, manualMode: false };
+  activeSpreadDraw = { spread, question, cards: picked, manualMode: false, detailedText: '' };
   renderSpreadResult();
 }
 
@@ -1515,8 +1785,34 @@ function initManualSpread() {
     position
   }));
 
-  activeSpreadDraw = { spread, question, cards: emptySlots, manualMode: true };
+  activeSpreadDraw = { spread, question, cards: emptySlots, manualMode: true, detailedText: '' };
   renderSpreadResult();
+}
+
+function copyDetailedReading() {
+  if (!activeSpreadDraw || !activeSpreadDraw.detailedText) return;
+  const btn = document.getElementById('btn-copy-reading');
+  const markCopied = () => {
+    if (btn) {
+      btn.textContent = '✓ คัดลอกคำทำนายแล้ว';
+      setTimeout(() => {
+        if (btn) btn.textContent = '📋 คัดลอกคำทำนาย';
+      }, 2200);
+    }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(activeSpreadDraw.detailedText).then(markCopied).catch(() => {
+      markCopied();
+    });
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = activeSpreadDraw.detailedText;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch {}
+    document.body.removeChild(ta);
+    markCopied();
+  }
 }
 
 function renderSpreadResult() {
@@ -1532,11 +1828,13 @@ function renderSpreadResult() {
     : cards.length === 3 ? 'grid-cols-1 sm:grid-cols-3'
     : 'grid-cols-2 sm:grid-cols-3';
 
-  const synthesisHint = allFilled
-    ? cards.map((item, i) =>
-        `<strong>${i + 1}. ${escapeHtml(item.card.nameTh)}${item.reversed ? ' (หัวกลับ)' : ''}:</strong> 💡 ${escapeHtml(item.card.shortHook)}`
-      ).join('<br/>')
-    : '';
+  const detailedReading = allFilled
+    ? generateDetailedReading(cards, spread, question, selectedSpreadTopic)
+    : null;
+
+  if (detailedReading) {
+    activeSpreadDraw.detailedText = detailedReading.plainText;
+  }
 
   container.innerHTML = `
     <div class="surface-card p-4 sm:p-5 space-y-4">
@@ -1550,7 +1848,7 @@ function renderSpreadResult() {
 
       ${allFilled ? renderMacroScanBox(cards) : `
         <div class="surface-alt p-3 text-xs text-muted">
-          👆 แตะที่ช่องไพ่ด้านล่างเพื่อเลือกไพ่ที่คุณเปิดได้จากสำรับจริง เมื่อครบ ${cards.length} ใบ ระบบจะวิเคราะห์ <strong>Auto Macro Scan</strong> และคำแนะนำให้อัตโนมัติ
+          👆 แตะที่ช่องไพ่ด้านล่างเพื่อเลือกไพ่ที่คุณเปิดได้จากสำรับจริง เมื่อครบ ${cards.length} ใบ ระบบจะวิเคราะห์ <strong>Auto Macro Scan</strong> และสร้างคำทำนายละเอียดให้อัตโนมัติ
         </div>
       `}
 
@@ -1588,7 +1886,7 @@ function renderSpreadResult() {
 
       ${allFilled && spread.isThreeCard ? `
         <div class="surface-alt p-3.5 space-y-2 text-xs">
-          <div class="font-semibold text-indigo-600 dark:text-indigo-400">🌉 Story Bridge (ตัวช่วยเชื่อมเรื่อง 3 ใบ)</div>
+          <div class="font-semibold text-indigo-600 dark:text-indigo-400">🌉 Story Bridge (ตัวช่วยฝึกเชื่อมเรื่อง 3 ใบด้วยตัวเอง)</div>
           <div class="space-y-1.5">
             <input id="sb-1" type="text" placeholder="เพราะว่า... (#${escapeHtml(cards[0].card.keywords[0])})" class="w-full surface-card px-2.5 py-1.5 rounded-lg outline-none" />
             <input id="sb-2" type="text" placeholder="จึงทำให้เกิด... (#${escapeHtml(cards[1].card.keywords[0])})" class="w-full surface-card px-2.5 py-1.5 rounded-lg outline-none" />
@@ -1596,20 +1894,21 @@ function renderSpreadResult() {
           </div>
         </div>
       ` : ''}
-
-      ${allFilled ? `
-        <div class="p-3 rounded-xl bg-indigo-500/10 text-xs space-y-1">
-          <div class="font-semibold text-indigo-600 dark:text-indigo-400">💡 แนวทางสังเคราะห์คำอ่าน (Synthesis Hint):</div>
-          <div class="leading-relaxed">${synthesisHint}</div>
-        </div>
-
-        <textarea id="spread-notes" rows="2" placeholder="บันทึกสรุปคำทำนายของคุณเอง..." class="w-full surface-alt p-3 rounded-xl text-xs outline-none"></textarea>
-
-        <button type="button" onclick="saveSpreadToJournal()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition">
-          💾 บันทึกลง Reading Journal
-        </button>
-      ` : ''}
     </div>
+
+    ${detailedReading ? detailedReading.html : ''}
+
+    ${allFilled ? `
+      <div class="surface-card p-4 space-y-3">
+        <textarea id="spread-notes" rows="2" placeholder="บันทึกสรุปคำทำนายหรือมุมมองเพิ่มเติมของคุณ..." class="w-full surface-alt p-3 rounded-xl text-xs outline-none"></textarea>
+        <div class="flex items-center gap-2">
+          <button id="btn-save-journal" type="button" onclick="saveSpreadToJournal()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition">
+            💾 บันทึกลงสมุดทำนาย (Reading Journal)
+          </button>
+        </div>
+        <div id="journal-save-feedback" class="text-xs text-emerald-600 dark:text-emerald-400 font-medium hidden">✓ บันทึกคำทำนายละเอียดลงสมุดทำนายเรียบร้อยแล้ว!</div>
+      </div>
+    ` : ''}
   `;
 }
 
@@ -1626,13 +1925,17 @@ function saveSpreadToJournal() {
     id: Date.now(),
     date: new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }),
     spreadName: activeSpreadDraw.spread.name,
+    topic: selectedSpreadTopic,
     question: activeSpreadDraw.question,
     cards: activeSpreadDraw.cards.map((c) => ({ id: c.card.id, reversed: c.reversed, position: c.position })),
     storyBridge,
+    detailedReading: activeSpreadDraw.detailedText || '',
     notes
   });
   saveState();
   renderJournalList();
+  const fb = document.getElementById('journal-save-feedback');
+  if (fb) fb.classList.remove('hidden');
 }
 
 function deleteJournalEntry(id) {
@@ -1656,12 +1959,13 @@ function renderJournalList() {
       const card = getCardById(c.id);
       return `${card ? card.nameTh : ''}${c.reversed ? '(↻)' : ''}`;
     }).join(' • ');
+    const topicLabel = entry.topic && TOPIC_META[entry.topic] ? TOPIC_META[entry.topic].label : '';
 
     return `
-      <div class="surface-alt p-3 space-y-1 text-xs">
+      <div class="surface-alt p-3 space-y-1.5 text-xs">
         <div class="flex items-center justify-between gap-2">
-          <span class="font-semibold text-indigo-600 dark:text-indigo-400">${escapeHtml(entry.spreadName)}</span>
-          <div class="flex items-center gap-2">
+          <span class="font-semibold text-indigo-600 dark:text-indigo-400">${escapeHtml(entry.spreadName)} ${topicLabel ? `• ${escapeHtml(topicLabel)}` : ''}</span>
+          <div class="flex items-center gap-2 shrink-0">
             <span class="text-muted">${escapeHtml(entry.date)}</span>
             <button type="button" onclick="deleteJournalEntry(${entry.id})" class="text-rose-500 hover:underline">ลบ</button>
           </div>
@@ -1670,6 +1974,12 @@ function renderJournalList() {
         <div class="text-muted">${escapeHtml(cardNames)}</div>
         ${entry.storyBridge ? `<div class="text-muted"><strong>Story Bridge:</strong> ${escapeHtml(entry.storyBridge)}</div>` : ''}
         ${entry.notes ? `<div><strong>บันทึก:</strong> ${escapeHtml(entry.notes)}</div>` : ''}
+        ${entry.detailedReading ? `
+          <details class="pt-1">
+            <summary class="cursor-pointer text-indigo-600 dark:text-indigo-400 font-medium">📖 ดูคำทำนายละเอียดที่บันทึกไว้</summary>
+            <pre class="mt-1.5 p-2.5 rounded-lg surface-card whitespace-pre-wrap font-sans text-[11px] leading-relaxed text-muted">${escapeHtml(entry.detailedReading)}</pre>
+          </details>
+        ` : ''}
       </div>
     `;
   }).join('');
@@ -2193,6 +2503,9 @@ document.addEventListener('DOMContentLoaded', () => {
   initSpreadTab();
   document.getElementById('btn-draw-spread').addEventListener('click', drawSpread);
   document.getElementById('btn-manual-spread').addEventListener('click', initManualSpread);
+  document.querySelectorAll('.spread-topic-btn').forEach((btn) => {
+    btn.addEventListener('click', () => setSpreadTopic(btn.dataset.topic));
+  });
 
   // Manual Card Picker Modal
   document.getElementById('btn-close-picker-modal').addEventListener('click', closeCardPickerModal);

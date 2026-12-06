@@ -168,8 +168,18 @@
         </div>
 
         <div class="space-y-2">
-          <label class="block text-xs text-muted">คำถามที่ตั้งใจถาม (แบบปลายเปิด + มีกรอบเวลา)</label>
-          <input id="spread-question" type="text" placeholder="เช่น ฉันควรโฟกัสอะไรในเดือนนี้เพื่อให้งานคืบหน้า?" class="w-full surface-alt px-3 py-2 rounded-xl text-sm outline-none" />
+          <label class="block text-xs text-muted">คำถามที่ต้องการคำตอบ (แบบปลายเปิด + มีกรอบเวลา)</label>
+          <input id="spread-question" type="text" placeholder="พิมพ์คำถามที่ต้องการคำตอบ เช่น ช่วงนี้การงานมีเกณฑ์ขยับขยายหรือเปลี่ยนงานไหม..." class="w-full surface-alt px-3 py-2.5 rounded-xl text-sm outline-none" />
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-xs text-muted">หัวข้อคำถาม (ปรับคำทำนายอัตโนมัติตามบริบท)</label>
+          <div id="spread-topic-pills" class="flex flex-wrap gap-1.5">
+            <button type="button" class="spread-topic-btn sub-pill active px-3 py-1.5 rounded-full text-xs font-medium" data-topic="general">🔮 ภาพรวมทั่วไป</button>
+            <button type="button" class="spread-topic-btn sub-pill px-3 py-1.5 rounded-full text-xs font-medium" data-topic="work">💼 การงาน/ธุรกิจ</button>
+            <button type="button" class="spread-topic-btn sub-pill px-3 py-1.5 rounded-full text-xs font-medium" data-topic="love">❤️ ความรัก/ความสัมพันธ์</button>
+            <button type="button" class="spread-topic-btn sub-pill px-3 py-1.5 rounded-full text-xs font-medium" data-topic="money">💰 การเงิน/โชคลาภ</button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
