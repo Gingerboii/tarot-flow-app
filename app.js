@@ -645,6 +645,66 @@ function renderLearnCardViews(autoFocusInput = false) {
   renderFlashcard();
 }
 
+function renderFullMeaningBreakdown(card, isReversed = false) {
+  return `
+    <div class="meaning-breakdown-card space-y-3 text-xs">
+      <div class="font-bold text-xs sm:text-sm text-indigo-600 dark:text-indigo-400">
+        📖 ความหมายเจาะลึกครบทุกด้าน
+      </div>
+
+      <!-- 1. Upright & Reversed Meanings -->
+      <div class="space-y-2">
+        <div class="surface-alt p-3 space-y-1 ${!isReversed ? 'ring-2 ring-indigo-500/45 bg-indigo-500/5' : ''}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold">⬆️ ความหมายหัวตั้ง (Upright)</span>
+            ${!isReversed ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-600 text-white font-semibold">กำลังฝึกใบนี้</span>' : ''}
+          </div>
+          <p class="text-muted leading-relaxed">${escapeHtml(card.upright)}</p>
+        </div>
+
+        <div class="surface-alt p-3 space-y-1 ${isReversed ? 'ring-2 ring-rose-500/50 bg-rose-500/5' : ''}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-rose-600 dark:text-rose-400">↻ ความหมายหัวกลับ (Reversed)</span>
+            ${isReversed ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-600 text-white font-semibold">กำลังฝึกใบนี้</span>' : ''}
+          </div>
+          <p class="text-muted leading-relaxed">${escapeHtml(card.reversed)}</p>
+        </div>
+      </div>
+
+      <!-- 2. Life Contexts -->
+      <div class="space-y-1.5">
+        <div class="font-semibold text-xs">🌐 เจาะลึกรายด้าน (Life Contexts)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div class="context-mini-card space-y-1">
+            <div class="font-semibold text-xs">💼 การงาน</div>
+            <p class="text-muted leading-relaxed">${escapeHtml(card.contexts.work)}</p>
+          </div>
+          <div class="context-mini-card space-y-1">
+            <div class="font-semibold text-xs">❤️ ความรัก</div>
+            <p class="text-muted leading-relaxed">${escapeHtml(card.contexts.love)}</p>
+          </div>
+          <div class="context-mini-card space-y-1">
+            <div class="font-semibold text-xs">💰 การเงิน</div>
+            <p class="text-muted leading-relaxed">${escapeHtml(card.contexts.money)}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Visual Decoding & Memory Trick -->
+      <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 space-y-2">
+        <div>
+          <div class="font-semibold text-indigo-600 dark:text-indigo-400 mb-0.5">👁️ ถอดรหัสภาพ 1909 RWS:</div>
+          <p class="text-muted leading-relaxed">${escapeHtml(card.visualCue)}</p>
+        </div>
+        <div class="border-t border-indigo-500/15 pt-2">
+          <div class="font-semibold text-indigo-600 dark:text-indigo-400 mb-0.5">🧠 ทริคจำแม่น:</div>
+          <p class="text-muted leading-relaxed">${escapeHtml(card.memoryTrick)}</p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 // --- Active Recall Typing View ---
 function renderActiveRecallCard(autoFocusInput = false) {
   const panel = document.getElementById('active-recall-panel');
@@ -706,10 +766,7 @@ function renderActiveRecallCard(autoFocusInput = false) {
           ${renderCoreHookPill(card.shortHook)}
           ${renderKeywordChips(card.keywords, res.matchedConcepts)}
 
-          <div class="surface-card p-3 text-xs space-y-1.5">
-            <div><strong>${currentFlashcardReversed ? '↻ ความหมายหัวกลับ:' : '⬆️ ความหมายหัวตั้ง:'}</strong> <span class="text-muted">${escapeHtml(currentFlashcardReversed ? card.reversed : card.upright)}</span></div>
-            <div><strong>🧠 ทริคช่วยจำ:</strong> <span class="text-muted">${escapeHtml(card.memoryTrick)}</span></div>
-          </div>
+          ${renderFullMeaningBreakdown(card, currentFlashcardReversed)}
 
           <div class="flex gap-2 pt-1">
             <button id="btn-next-recall" type="button" onclick="pickNextFlashcard(true)" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm transition shadow-sm">
@@ -751,10 +808,7 @@ function renderActiveRecallCard(autoFocusInput = false) {
 
           ${renderKeywordChips(card.keywords)}
 
-          <div class="surface-card p-3 text-xs space-y-1.5">
-            <div><strong>${currentFlashcardReversed ? '↻ ความหมายหัวกลับ:' : '⬆️ ความหมายหัวตั้ง:'}</strong> <span class="text-muted">${escapeHtml(currentFlashcardReversed ? card.reversed : card.upright)}</span></div>
-            <div><strong>🧠 ทริคช่วยจำ:</strong> <span class="text-muted">${escapeHtml(card.memoryTrick)}</span></div>
-          </div>
+          ${renderFullMeaningBreakdown(card, currentFlashcardReversed)}
 
           <div class="flex flex-wrap gap-2 pt-1">
             <button id="btn-next-recall" type="button" onclick="pickNextFlashcard(true)" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm transition shadow-sm">
@@ -964,16 +1018,7 @@ function renderFlashcard() {
 
     ${renderCoreHookPill(card.shortHook)}
     ${renderKeywordChips(card.keywords)}
-
-    <div class="surface-alt p-3 text-xs space-y-1">
-      <div class="font-semibold">${currentFlashcardReversed ? '↻ ความหมายหัวกลับ:' : '⬆️ ความหมายหัวตั้ง:'}</div>
-      <p class="text-muted">${escapeHtml(currentFlashcardReversed ? card.reversed : card.upright)}</p>
-    </div>
-
-    <div class="surface-alt p-3 text-xs space-y-1">
-      <div class="font-semibold">🧠 ทริคช่วยจำ:</div>
-      <p class="text-muted">${escapeHtml(card.memoryTrick)}</p>
-    </div>
+    ${renderFullMeaningBreakdown(card, currentFlashcardReversed)}
   `;
 }
 

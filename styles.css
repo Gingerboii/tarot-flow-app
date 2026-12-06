@@ -288,7 +288,9 @@ body.dark .kw-chip-matched {
 .flip-inner {
   position: relative;
   width: 100%;
-  min-height: 500px;
+  min-height: 510px;
+  height: 70vh;
+  max-height: 620px;
   transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   transform-style: preserve-3d;
 }
@@ -303,10 +305,28 @@ body.dark .kw-chip-matched {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-bottom: 1.5rem;
 }
 
 .flip-back {
   transform: rotateY(180deg);
+}
+
+/* ================= FULL MEANING BREAKDOWN ================= */
+.meaning-breakdown-card {
+  border-radius: 0.95rem;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  padding: 0.95rem;
+}
+
+.context-mini-card {
+  border-radius: 0.8rem;
+  background-color: var(--surface-alt);
+  border: 1px solid var(--border);
+  padding: 0.7rem 0.8rem;
 }
 
 /* ================= CARD ARTWORK FRAME & REVERSED ROTATION ================= */
